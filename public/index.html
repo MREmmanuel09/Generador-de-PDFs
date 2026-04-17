@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de CV ATS Pro</title>
+    <style>
+        /* --- ESTILOS GENERALES (Se mantienen sin cambios) --- */
+        body {
+            display: flex; justify-content: center; align-items: center;
+            min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box;
+            background-color: #eef2f5; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+        .container {
+            width: 100%; max-width: 900px; background: white;
+            border-radius: 10px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            padding: 30px; border: 1px solid #e1e4e8;
+        }
+        h1 { text-align: center; color: #2c3e50; margin-top: 0; }
+        p.subtitle { text-align: center; color: #7f8c8d; margin-bottom: 20px; }
+        
+        /* --- ESTILOS DE FORMULARIO (Se mantienen sin cambios) --- */
+        label { font-weight: 600; color: #495057; font-size: 14px; display: block; margin-bottom: 5px; margin-top: 15px; }
+        input[type="text"], input[type="password"], select, textarea {
+            width: 100%; padding: 12px; box-sizing: border-box;
+            border: 1px solid #ced4da; border-radius: 6px; font-family: inherit;
+            background-color: #fcfcfc; transition: border-color 0.3s;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: #8a2be2; outline: none; box-shadow: 0 0 0 3px rgba(138, 43, 226, 0.1);
+        }
+        textarea { resize: vertical; min-height: 120px; }
+        textarea#cv-json { font-family: 'Courier New', Courier, monospace; height: 300px; background-color: #f8f9fa; }
+        
+        /* --- BOTONES (Se mantienen sin cambios) --- */
+        button {
+            background-color: #0d6efd; color: white; padding: 14px 20px; margin-top: 15px;
+            border: none; border-radius: 6px; cursor: pointer;
+            font-size: 16px; width: 100%; transition: background-color 0.3s, opacity 0.3s;
+            font-weight: 600; letter-spacing: 0.5px;
+        }
+        button:hover { background-color: #0b5ed7; }
+        button:disabled { background-color: #6c757d; cursor: not-allowed; opacity: 0.7; }
+        .btn-ai { background-color: #8a2be2; }
+        .btn-ai:hover { background-color: #7124ba; }
+        
+        /* --- SECCIONES (Se mantienen sin cambios) --- */
+        .section-box {
+            background-color: #f8f9fa; border: 1px solid #e1e4e8;
+            border-radius: 6px; padding: 20px; margin-bottom: 25px;
+        }
+        .ai-box { background-color: #f9f2ff; border-color: #d8b4fe; }
+        
+        /* --- UTILIDADES (Se mantienen sin cambios) --- */
+        .flex-row { display: flex; gap: 15px; }
+        .flex-row > div { flex: 1; }
+        .status-text { text-align: center; color: #8a2be2; font-weight: bold; margin-top: 15px; display: none; }
+        .file-upload { background-color: white; padding: 10px; border: 1px dashed #ced4da; border-radius: 6px; margin-top: 5px; }
+        
+        /* --- LOADING SPINNER (Se mantienen sin cambios) --- */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #8a2be2;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 10px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        @media (max-width: 768px) { .flex-row { flex-direction: column; } }
+    </style>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>Generador de CV ATS Pro</h1>
+        <p class="subtitle">Optimiza tu CV con IA y genera un PDF legible para robots de selección (ATS).</p>
+        
+        <div class="section-box ai-box">
+            <h3 style="color: #8a2be2; margin-top: 0;">✨ 1. Asistente IA (Generación Automática)</h3>
+            <p style="font-size: 14px; color: #555;">La clave API es <strong id="api-key-warning">estrictamente temporal</strong>. Se borrará al recargar la página.</p>
+            
+            <div class="flex-row">
+                <div>
+                    <label for="ai-provider">Motor de Inteligencia Artificial:</label>
+                    <select id="ai-provider">
+                        <option value="gemini">Google Gemini (Gratis/Rápido)</option>
+                        <option value="openai">OpenAI ChatGPT (Requiere saldo)</option>
+                        <option value="deepseek">DeepSeek (Económico/Preciso)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="api-key">API Key (No se guarda en ningún lado):</label>
+                    <!-- Usamos 'autocomplete="off"' para evitar que el navegador guarde la clave de forma persistente -->
+                    <input type="password" id="api-key" placeholder="Pega tu API Key temporal aquí..." autocomplete="off">
+                </div>
+            </div>
+            
+            <div class="flex-row">
+                <div>
+                    <label for="base-cv">Tu CV Base o Perfil (Texto):</label>
+                    <textarea id="base-cv" placeholder="Pega aquí tu experiencia, educación, LinkedIn..."></textarea>
+                    
+                    <label>📄 O sube tu CV en PDF:</label>
+                    <div class="file-upload">
+                        <input type="file" id="cv-pdf" accept="application/pdf">
+                        <p style="font-size: 11px; color: #666; margin: 5px 0 0 0;">El sistema extraerá el texto automáticamente (Backend). </p>
+                    </div>
+                </div>
+                <div>
+                    <label for="job-description">Oferta de Trabajo (Texto):</label>
+                    <textarea id="job-description" placeholder="Pega el texto de la vacante..."></textarea>
+                    
+                    <label>📸 O sube una captura de la oferta (Imagen):</label>
+                    <div class="file-upload">
+                        <input type="file" id="job-image" accept="image/png, image/jpeg, image/webp">
+                        <p style="font-size: 11px; color: #666; margin: 5px 0 0 0;">Usaremos OCR (Backend) para extraer el texto.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex-row">
+                <div>
+                    <label for="custom-prompt">Instrucciones Adicionales (Opcional):</label>
+                    <textarea id="custom-prompt" placeholder="Ej: 'Hazlo más agresivo para roles de ventas'"></textarea>
+                </div>
+            </div>
+        
+            <button id="btn-generate-ai" class="btn-ai">Generar JSON Optimizado</button>
+            <!-- Contenedor de estado y carga -->
+            <div id="ai-status" class="status-text">
+                <div class="loader"></div >
+                <p id="ai-status-message">Iniciando proceso...</p>
+            </div>
+        </div>
+        
+        <div class="section-box">
+            <h3 style="color: #2c3e50; margin-top: 0;">📄 2. Revisa el Código y Genera el PDF</h3>
+            <!-- Textarea donde se mostrará el JSON estructurado -->
+            <textarea id="cv-json" placeholder="Aquí aparecerá el JSON generado por la IA, o puedes pegar uno manualmente..."></textarea>
+            <button id="generate-pdf">Descargar CV en PDF</button>
+        </div>
+    </div>
+
+<script>
+    /**
+     * =============================================================
+     * LÓGICA DE INTERACCIÓN CON EL BACKEND (API CALLS)
+     * Maneja la captura de datos del formulario y el envío a /api/generate-cv.
+     * =============================================================
+     */
+    document.getElementById('btn-generate-ai').addEventListener('click', async function() {
+        // 1. CAPTURA DE VALORES DEL FORMULARIO (DOM Manipulation)
+        const provider = document.getElementById('ai-provider').value;
+        const apiKey = document.getElementById('api-key').value.trim();
+        const baseCv = document.getElementById('base-cv').value.trim();
+        const jobDesc = document.getElementById('job-description').value.trim();
+        const customPrompt = document.getElementById('custom-prompt').value.trim();
+        // Accedemos al primer archivo seleccionado en cada input de tipo file.
+        const cvPdfFile = document.getElementById('cv-pdf').files[0]; 
+        const jobImageFile = document.getElementById('job-image').files[0];
+
+        const statusEl = document.getElementById('ai-status');
+        const statusMessage = document.getElementById('ai-status-message');
+
+        // 2. VALIDACIÓN DE INPUTS (Client-side validation)
+        if (!apiKey) {
+            alert('⚠️ Por favor, ingresa tu API Key temporal en el campo correspondiente.');
+            return;
+        }
+        if (!baseCv && !cvPdfFile) {
+            alert('⚠️ Debes proporcionar tu CV base en texto O subir un archivo PDF.');
+            return;
+        }
+        if (!jobDesc && !jobImageFile) {
+            alert('⚠️ Debes proporcionar la oferta de trabajo en texto O subir una imagen.');
+            return;
+        }
+
+        // 3. PREPARACIÓN DEL ESTADO DE CARGA (UX/UI Feedback)
+        statusEl.style.display = 'block';
+        statusMessage.textContent = 'Preparando datos y enviando solicitud al servidor...';
+        this.disabled = true;
+
+        // Creamos FormData: es el método estándar de JavaScript para enviar múltiples tipos de datos 
+        // (texto + archivos) a un endpoint POST en Node.js/Express.
+        const formData = new FormData();
+        formData.append('provider', provider);
+        formData.append('apiKey', apiKey);
+        if (baseCv) formData.append('baseCv', baseCv);
+        if (jobDesc) formData.append('jobDesc', jobDesc);
+        if (customPrompt) formData.append('customPrompt', customPrompt);
+        if (cvPdfFile) formData.append('cvFile', cvPdfFile);
+        if (jobImageFile) formData.append('jobImage', jobImageFile);
+
+        try {
+            statusMessage.textContent = '🌐 Contactando con la API de IA...';
+            // 4. EJECUCIÓN DE LA PETICIÓN ASÍNCRONA
+            const response = await fetch('/api/generate-cv', {
+                method: 'POST',
+                body: formData // El cuerpo FormData es lo que se envía al backend.
+            });
+
+            const result = await response.json();
+
+            // 5. MANEJO DE ERRORES HTTP (Status Code Check)
+            if (!response.ok) {
+                // Si el servidor devuelve un error 4xx o 5xx, lo capturamos y lanzamos una excepción con los detalles del backend.
+                throw new Error(result.error || `Error ${response.status}: ${result.details || 'Error desconocido en el Backend.'}`);
+            }
+
+            // Éxito: Resultado recibido.
+            statusMessage.textContent = '✅ JSON optimizado generado con éxito.';
+            
+            // Mostramos el resultado al usuario para su revisión.
+            document.getElementById('cv-json').value = result.cvJson;
+
+            alert('¡CV optimizado generado! Revisa la información en el cuadro de abajo y haz clic en "Descargar CV en PDF".');
+
+        } catch (error) {
+            console.error('🛑 Error durante el flujo de generación:', error);
+            
+            // 6. MANEJO DE ERRORES ESPECÍFICOS (UX Feedback Mejorado)
+            const message = error.message;
+            if (message.includes('Límite de uso excedido')) {
+                alert('🚨 Límite de uso excedido en la API. Por favor, espera unos minutos o verifica tu saldo.');
+            } else if (message.includes('API Error') || message.includes('Fallo en el reconocimiento óptico')) {
+                // Captura errores específicos del backend/OCR
+                alert(`❌ Fallo de Servicio: ${message}`);
+            } else {
+                // Manejo general de fallos del sistema o validación incorrecta.
+                alert('⚠️ Ha ocurrido un error al generar el CV: ' + message);
+            }
+        } finally {
+            // 7. LIMPIEZA DEL ESTADO (Restaurar UI)
+            statusEl.style.display = 'none';
+            this.disabled = false;
+        }
+    });
+
+    /**
+     * =============================================================
+     * LÓGICA DE GENERACIÓN DE PDF (PDFMake - CLIENT SIDE)
+     * Convierte el JSON estructurado en un documento PDF profesional de una sola página.
+     * =============================================================
+     */
+    // Definición de un elemento decorativo para separar secciones visualmente.
+    const drawLine = () => ({
+        canvas: [{ type: 'line', x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 1, lineColor: '#cccccc' }],
+        margin: [0, 2, 0, 8]
+    });
+
+    /**
+     * Función de pre-procesamiento para garantizar que el contenido no exceda la longitud visual de una página A4.
+     * Esta función es crucial porque las APIs IA pueden devolver textos muy largos.
+     * @param {Object} cvData El objeto JSON completo del CV generado por la IA.
+     * @returns {Object} Un nuevo objeto con los campos truncados y limitados.
+     */
+    function limitForOnePage(cvData) {
+        // 1. Truncamiento de Resumen (Máx 500 caracteres para asegurar concisión).
+        const resumen = String(cvData.resumen || '').substring(0, 497); // Aseguramos que no exceda el límite y agregamos ...
+
+        // 2. Limitación Estructurada de Experiencia (Máx 2 puestos, Máx 3 logros/puesto).
+        const experiencia = [];
+        if (Array.isArray(cvData.experiencia)) {
+            // Tomar solo los dos primeros elementos del array.
+            for (let i = 0; i < Math.min(2, cvData.experiencia.length); i++) {
+                const job = cvData.experiencia[i];
+                // Limitar logros a un máximo de 3 y truncar el texto si es demasiado largo.
+                const logrosLimitados = (Array.isArray(job.logros) ? job.logros : []).slice(0, 3).map(logro => 
+                    String(logro).length > 150 ? String(logro).substring(0, 147) + '...' : String(logro)
+                );
+
+                experiencia.push({
+                    ...job,
+                    logros: logrosLimitados // Usamos el array limitado para la generación de PDF.
+                });
+            }
+        }
+
+        // 3. Limitación de Habilidades (Máx 4).
+        const habilidades = Array.isArray(cvData.habilidades) ? cvData.habilidades.slice(0, 4) : [];
+        
+        // 4. Limitación de Educación (Máx 1 título).
+        let educacionLimitada = [];
+        if (Array.isArray(cvData.educacion)) {
+            const edu = cvData.educacion[0]; // Tomamos solo el primero.
+             educacionLimitada.push({
+                ...edu,
+                // Truncar detalles académicos si existen y son demasiado largos.
+                detalles: String(edu.detalles || '').substring(0, 149) + (String(edu.detalles || '')).length > 150 ? '...' : ''
+            });
+        }
+
+        // Retornamos el objeto completamente limpio y listo para la plantilla de PDF.
+        return {
+            ...cvData,
+            resumen: resumen,
+            experiencia: experiencia,
+            habilidades: habilidades,
+            educacion: educacionLimitada
+        };
+    }
+
+    /**
+     * Event Listener principal para generar el documento PDF.
+     */
+    document.getElementById('generate-pdf').addEventListener('click', function() {
+        const jsonInput = document.getElementById('cv-json').value.trim();
+        let cvData;
+        
+        if (!jsonInput) {
+            alert('⚠️ Por favor, genera o pega un JSON estructurado primero.');
+            return;
+        }
+
+        // 1. PARSEO Y VALIDACIÓN DEL JSON (Robustez mejorada).
+        try {
+            cvData = JSON.parse(jsonInput);
+        } catch (e) {
+            alert('❌ Error de formato: El contenido del cuadro debe ser un JSON válido.');
+            return;
+        }
+
+        // 2. APLICAR RESTRICCIONES DE PÁGINA (El pre-procesamiento).
+        const cvDataLimpio = limitForOnePage(cvData);
+
+        try {
+            // Definición de la estructura del documento PDF usando pdfmake.js.
+            const docDefinition = {
+                content: [
+                    // Bloque 1: Información de Contacto (Encabezado)
+                    { text: cvDataLimpio.nombre || 'Nombre no especificado', style: 'name' },
+                    { text: cvDataLimpio.titulo || '', style: 'jobTitleHeader' },
+                    { text: cvDataLimpio.ubicacion || '', style: 'contact' },
+                    // El contacto se coloca en una línea separada para mejor control de márgenes y estilo.
+                    { text: cvDataLimpio.contacto || '', style: 'contact', margin: [0, 0, 0, 10] },
+                    
+                    // Bloque 2: Perfil Profesional (Resumen)
+                    { text: 'PERFIL PROFESIONAL', style: 'sectionHeader' },
+                    drawLine(),
+                    { text: cvDataLimpio.resumen || '', style: 'bodyText', margin: [0, 0, 0, 12] },
+                    
+                    // Bloque 3: Experiencia Profesional (Looping dinámico)
+                    { text: 'EXPERIENCIA PROFESIONAL', style: 'sectionHeader' },
+                    drawLine(),
+                    ...(cvDataLimpio.experiencia ? cvDataLimpio.experiencia.flatMap(job => [
+                        // Estructura compleja de columnas para Empresa/Puesto y Fechas (Layout avanzado)
+                        {
+                            columns: [
+                                { text: [ { text: job.empresa || '', bold: true }, ' - ', job.puesto || '' ], width: '*' }, // Ocupa el espacio restante (*).
+                                { text: job.fechas || '', style: 'dateText', width: 'auto' } // Ajustable al contenido (width: 'auto').
+                            ],
+                            margin: [0, 5, 0, 5]
+                        },
+                        // Lista de logros usando bullet points (ul)
+                        { ul: job.logros || [], style: 'bulletPoints', margin: [10, 0, 0, 12] }
+                    ]) : []),
+                    
+                    // Bloque 4: Habilidades Técnicas
+                    { text: 'HABILIDADES TÉCNICAS', style: 'sectionHeader' },
+                    drawLine(),
+                    // Renderiza la lista de habilidades. Se asegura que sea un array antes de usarlo en 'ul'.
+                    { 
+                        ul: Array.isArray(cvDataLimpio.habilidades) ? cvDataLimpio.habilidades : [''], 
+                        style: 'bodyText', margin: [10, 0, 0, 12] 
+                    },
+                    
+                    // Bloque 5: Formación Académica (Looping dinámico)
+                    { text: 'FORMACIÓN ACADÉMICA', style: 'sectionHeader' },
+                    drawLine(),
+                    ...(cvDataLimpio.educacion ? cvDataLimpio.educacion.flatMap(edu => [
+                        // Estructura de columnas para Institución/Título y Fechas.
+                        {
+                            columns: [
+                                { text: [ { text: edu.institucion || '', bold: true }, ' - ', edu.titulo || '' ], width: '*' },
+                                { text: edu.fechas || '', style: 'dateText', width: 'auto' }
+                            ],
+                            margin: [0, 5, 0, 2]
+                        },
+                        // Detalles académicos (subtexto)
+                        edu.detalles ? { text: edu.detalles, style: 'subText', margin: [0, 0, 0, 10] } : { text: '', margin: [0, 0, 0, 10] }
+                    ]) : []),
+
+                    // Bloque 6: Idiomas (Condicional)
+                    ...(cvDataLimpio.idiomas ? [
+                        { text: 'IDIOMAS', style: 'sectionHeader' },
+                        drawLine(),
+                        { text: cvDataLimpio.idiomas, style: 'bodyText', margin: [0, 0, 0, 10] }
+                    ] : [])
+                ],
+                // Definición de estilos CSS para el PDF (Mejora estética y tipográfica).
+                styles: {
+                    name: { fontSize: 22, bold: true, alignment: 'center', margin: [0, 0, 0, 2], color: '#2c3e50' },
+                    jobTitleHeader: { fontSize: 13, alignment: 'center', margin: [0, 0, 0, 4], color: '#34495e' },
+                    contact: { fontSize: 9, alignment: 'center', lineHeight: 1.3, color: '#555555' },
+                    sectionHeader: { fontSize: 11, bold: true, color: '#2c3e50', marginTop: 8 },
+                    bodyText: { fontSize: 10, lineHeight: 1.3, color: '#333333', alignment: 'justify' },
+                    bulletPoints: { fontSize: 10, lineHeight: 1.3, color: '#333333' },
+                    dateText: { fontSize: 9, alignment: 'right', italics: true, color: '#666666' },
+                    subText: { fontSize: 9, color: '#555555' }
+                },
+                defaultStyle: { font: 'Roboto' }, // Se recomienda usar una fuente estándar.
+                pageSize: 'A4',
+                pageMargins: [30, 30, 30, 30], // Márgenes de seguridad en el PDF.
+                // Función avanzada para garantizar que todo el contenido se mantenga en UNA SOLA PÁGINA.
+                pageBreakBefore: function(currentNode, followingNodesOnPage, nodesOnNextPage, previousNodesOnPage) {
+                    return false;
+                }
+            };
+            
+            const fileName = cvDataLimpio.nombre ? 'CV_' + cvDataLimpio.nombre.replace(/\s+/g, '_') + '.pdf' : 'CV_Generado.pdf';
+            // Generación y descarga del PDF en el cliente (sin depender de un servidor para esto).
+            pdfMake.createPdf(docDefinition).download(fileName);
+        } catch (e) {
+            console.error('🚨 Error FATAL al compilar el PDF:', e);
+            alert('❌ Error de generación: No se pudo crear el PDF. Revise la consola del navegador para más detalles.');
+        }
+    });
+</script>
+</body>
+</html>

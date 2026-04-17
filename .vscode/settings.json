@@ -1,0 +1,17 @@
+{
+    "yaml.schemas": {
+        "file:///c%3A/Users/emman/.vscode/extensions/continue.continue-1.2.16-win32-x64/config-yaml-schema.json": [
+            ".continue/**/*.yaml"
+        ],
+        "file:///c%3A/Users/emman/.vscode/extensions/continue.continue-1.2.17-win32-x64/config-yaml-schema.json": [
+            ".continue/**/*.yaml"
+        ],
+        "file:///c%3A/Users/emman/.vscode/extensions/continue.continue-1.2.18-win32-x64/config-yaml-schema.json": [
+            ".continue/**/*.yaml"
+        ],
+        "file:///c%3A/Users/emman/.vscode/extensions/continue.continue-1.2.22-win32-x64/config-yaml-schema.json": [
+            ".continue/**/*.yaml"
+        ],
+        "file:///c:/Users/emman/.vscode/extensions/continue.continue-1.2.22-win32-x64/config-yaml-schema.json": "file:///c%3A/Users/emman/.continue/config.yaml"
+    }
+}
